@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kompres MP3 Online</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #121212;
+      color: #fff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      text-align: center;
+    }
+    input, button {
+      margin: 10px;
+      padding: 10px;
+      border-radius: 8px;
+      border: none;
+    }
+    button {
+      background: #007bff;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    #status {
+      margin-top: 15px;
+      font-size: 0.9em;
+      color: #ccc;
+    }
+  </style>
+</head>
+<body>
+  <h1>🎧 Kompres MP3</h1>
+  <input type="file" id="inputFile" accept="audio/mp3" />
+  <button id="compressBtn">Mulai Kompres</button>
+  <div id="status"></div>
+  <script type="module">
+    import { createFFmpeg, fetchFile } from 'https://unpkg.com/@ffmpeg/ffmpeg@0.12.4/dist/ffmpeg.min.js';
+
+    const ffmpeg = createFFmpeg({ log: true });
+    const inputFile = document.getElementById('inputFile');
+    const compressBtn = document.getElementById('compressBtn');
+    const status = document.getElementById('status');
+
+    compressBtn.addEventListener('click', async () => {
+      if (!inputFile.files.length) {
+        alert("Pilih file MP3 terlebih dahulu!");
+        return;
+      }
+
+      const file = inputFile.files[0];
+      status.textContent = "⏳ Memuat FFmpeg...";
+      await ffmpeg.load();
+
+      ffmpeg.FS('writeFile', 'input.mp3', await fetchFile(file));
+
+      status.textContent = " Mengompres audio...";
+      // Ubah bitrate sesuai kebutuhan (contoh: 96k)
+      await ffmpeg.run('-i', 'input.mp3', '-b:a', '96k', 'output.mp3');
+
+      const data = ffmpeg.FS('readFile', 'output.mp3');
+      const blob = new Blob([data.buffer], { type: 'audio/mp3' });
+      const url = URL.createObjectURL(blob);
+
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `compressed_${file.name}`;
+      a.click();
+
+      status.textContent = "✅ Selesai! File sudah dikompres dan diunduh.";
+    });
+  </script>
+</body>
+</html>
